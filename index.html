@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Wettangeln – Zähler & Rangliste</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <style>
+    :root{
+      --bg: #0b1020;            /* Tiefes Marineblau */
+      --card: #121a32;          /* Karten-Hintergrund */
+      --muted: #94a3b8;         /* Text sekundär */
+      --text: #e6edf7;          /* Text primär */
+      --brand: #0ea5e9;         /* Cyan/Blau */
+      --brand-2: #22d3ee;       /* Akzent */
+      --good: #22c55e;          /* grün */
+      --bad: #ef4444;           /* rot */
+      --shadow: 0 10px 30px rgba(2,6,23,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0; font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(34,211,238,.08), transparent 60%),
+                  radial-gradient(1000px 500px at 10% -20%, rgba(14,165,233,.08), transparent 60%), var(--bg);
+      color:var(--text); line-height:1.35;
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:16px 16px 96px;}
+    header{
+      position:sticky;top:0;z-index:50;background:linear-gradient(180deg, rgba(11,16,32,.95), rgba(11,16,32,.60) 70%, transparent);
+      backdrop-filter: blur(6px);
+    }
+    .hero{display:flex;align-items:center;gap:12px;padding:16px 0 8px;}
+    .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg, var(--brand), var(--brand-2));box-shadow:var(--shadow);display:grid;place-items:center;font-weight:800}
+    .hero h1{margin:0;font-size: clamp(20px, 3.5vw, 30px);letter-spacing:.2px}
+    .hero p{margin:0;color:var(--muted);font-size:14px}
+
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));border:1px solid rgba(148,163,184,.15);border-radius: var(--radius);padding:14px;box-shadow:var(--shadow)}
+    .panel h2{margin:0 0 10px;font-size:16px;color:#cbd5e1}
+
+    /* Add player row */
+    .add-row{display:flex;gap:8px;flex-wrap:wrap}
+    .add-row input{
+      flex:1 1 220px;padding:14px 14px;border-radius:14px;border:1px solid rgba(148,163,184,.2);background:#0c1328;color:var(--text);
+      outline:none;box-shadow: inset 0 0 0 1px transparent;transition: box-shadow .2s, border-color .2s
+    }
+    .add-row input:focus{border-color: var(--brand); box-shadow: 0 0 0 4px rgba(14,165,233,.18)}
+    .btn{appearance:none;border:0;border-radius:14px;padding:14px 16px;font-weight:700;cursor:pointer;transition: transform .05s ease, filter .2s;}
+    .btn:active{transform: translateY(1px)}
+    .btn-primary{background:linear-gradient(135deg, var(--brand), var(--brand-2)); color:#07111c}
+    .btn-ghost{background:rgba(148,163,184,.12);color:var(--text)}
+    .btn-danger{background: linear-gradient(135deg, #ef4444, #f97316); color:#160a0a}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+
+    /* Cards grid */
+    .grid{display:grid;grid-template-columns: repeat( auto-fill, minmax(250px, 1fr) ); gap:12px;margin-top:12px}
+    .card{background:linear-gradient(180deg, rgba(2,6,23,.8), rgba(2,6,23,.6));border:1px solid rgba(148,163,184,.14);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:12px;min-height:164px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .name{font-weight:800; font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .badge{font-size:12px;color:#0f172a;background:linear-gradient(135deg, #a7f3d0, #67e8f9);padding:4px 10px;border-radius:999px}
+    .count{font-size:44px;font-weight:900;letter-spacing:1px}
+
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .control{flex:1 1 auto; min-width:92px; padding:14px 14px; border-radius:14px; border:1px solid rgba(148,163,184,.18); background:#0f172a; color:var(--text); font-weight:800; font-size:18px;}
+    .control.big{font-size:22px}
+
+    .toolbar{
+      position:fixed;left:0;right:0;bottom:0;z-index:60;padding:12px;display:flex;gap:8px;backdrop-filter: blur(10px);
+      background:linear-gradient(180deg, rgba(2,6,23,.25), rgba(2,6,23,.8)); border-top:1px solid rgba(148,163,184,.2)
+    }
+    .toolbar .btn{flex:1 1 auto}
+
+    /* dialog */
+    dialog{border:0;border-radius:22px;max-width:min(720px, 92vw); padding:0; overflow:hidden; color:var(--text); background: linear-gradient(180deg, rgba(15,23,42,.96), rgba(2,6,23,.96)); box-shadow: var(--shadow)}
+    .dlg-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(148,163,184,.15)}
+    .dlg-body{padding:8px 16px 16px}
+    .ranklist{display:grid;gap:8px;margin:10px 0 0}
+    .rank{display:flex;align-items:center;gap:10px;justify-content:space-between;background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.14); border-radius:14px;padding:12px 14px}
+    .rank .left{display:flex;align-items:center;gap:10px}
+    .rank .place{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:900;background:#0b1226;border:1px solid rgba(148,163,184,.18)}
+    .rank .fish{font-weight:800}
+    .rank.tie{outline:2px dashed rgba(34,211,238,.35)}
+
+    @media (hover:hover){
+      .btn:hover{filter:brightness(1.05)}
+      .control:hover{filter:brightness(1.08)}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="hero">
+        <div class="logo" aria-hidden="true">🎣</div>
+        <div>
+          <h1>Wettangeln – Live Zähler</h1>
+          <p>Tippen zum +1. Am Ende auf <strong>„Turnier beenden“</strong> für Rangliste.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Teilnehmer hinzufügen</h2>
+        <div class="add-row">
+          <input id="nameInput" type="text" inputmode="text" maxlength="28" placeholder="Name eingeben (z. B. Tom)"/>
+          <button id="addBtn" class="btn btn-primary">Hinzufügen</button>
+          <button id="quickAddBtn" class="btn btn-ghost" title="3 schnelle Platzhalter">Schnell 3</button>
+          <button id="clearBtn" class="btn btn-danger" title="Alles löschen">Zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="cards" class="grid" aria-live="polite"></div>
+  </main>
+
+  <div class="toolbar">
+    <button id="finishBtn" class="btn btn-primary">Turnier beenden</button>
+    <button id="showBtn" class="btn btn-ghost" disabled>Rangliste anzeigen</button>
+    <button id="newBtn" class="btn btn-ghost">Neues Turnier</button>
+  </div>
+
+  <dialog id="resultsDlg">
+    <div class="dlg-head">
+      <strong>Rangliste</strong>
+      <button id="closeDlg" class="btn btn-ghost">Schließen</button>
+    </div>
+    <div class="dlg-body">
+      <div id="summary" class="muted"></div>
+      <div id="rankList" class="ranklist"></div>
+    </div>
+  </dialog>
+
+  <script>
+  // --- State ---
+  const $ = (sel, el=document) => el.querySelector(sel);
+  const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+  const storeKey = 'wettangeln_v1';
+  let state = {
+    players: [], // {id, name, count}
+    finished: false,
+    createdAt: Date.now()
+  };
+
+  const uid = () => Math.random().toString(36).slice(2,9);
+
+  function save(){ localStorage.setItem(storeKey, JSON.stringify(state)); }
+  function load(){
+    const raw = localStorage.getItem(storeKey);
+    if(!raw) return;
+    try { state = JSON.parse(raw); } catch(_) {}
+  }
+
+  // --- UI Builders ---
+  function render(){
+    const wrap = $('#cards');
+    wrap.innerHTML = '';
+    if(state.players.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'panel';
+      empty.innerHTML = '<p style="margin:0;color:var(--muted)">Noch keine Teilnehmer. Füge oben Namen hinzu und tippe dann auf <strong>+1</strong> pro gefangenem Fisch.</p>'
+      wrap.appendChild(empty);
+    }
+
+    state.players.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.id = p.id;
+
+      const top = document.createElement('div');
+      top.className = 'row';
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = p.name;
+
+      const badge = document.createElement('div');
+      badge.className = 'badge';
+      badge.textContent = state.finished ? 'abgeschlossen' : 'bereit';
+
+      top.appendChild(name); top.appendChild(badge);
+
+      const count = document.createElement('div');
+      count.className = 'count';
+      count.textContent = p.count;
+
+      const ctrls = document.createElement('div');
+      ctrls.className = 'controls';
+
+      const plus = document.createElement('button');
+      plus.className = 'control big';
+      plus.textContent = '+1';
+      plus.addEventListener('click', () => inc(p.id, +1));
+
+      const minus = document.createElement('button');
+      minus.className = 'control';
+      minus.textContent = '−1';
+      minus.addEventListener('click', () => inc(p.id, -1));
+
+      const reset = document.createElement('button');
+      reset.className = 'control';
+      reset.textContent = '0';
+      reset.addEventListener('click', () => setCount(p.id, 0));
+
+      ctrls.append(plus, minus, reset);
+
+      if(state.finished){
+        plus.disabled = minus.disabled = reset.disabled = true;
+      }
+
+      card.append(top, count, ctrls);
+      wrap.appendChild(card);
+    });
+
+    // footer buttons
+    $('#finishBtn').disabled = state.finished || state.players.length === 0;
+    $('#showBtn').disabled = state.players.length === 0;
+  }
+
+  function addPlayer(name){
+    name = (name||'').trim();
+    if(!name) return;
+    state.players.push({ id: uid(), name, count: 0 });
+    save(); render();
+  }
+
+  function inc(id, delta){
+    const p = state.players.find(x=>x.id===id);
+    if(!p) return;
+    p.count = Math.max(0, p.count + delta);
+    save();
+    const card = document.querySelector(`.card[data-id="${id}"] .count`);
+    if(card){ card.textContent = p.count; }
+  }
+  function setCount(id, value){
+    const p = state.players.find(x=>x.id===id);
+    if(!p) return;
+    p.count = Math.max(0, value|0);
+    save(); render();
+  }
+
+  function finishTournament(){
+    if(state.players.length === 0) return;
+    state.finished = true; save(); render();
+    showRanking();
+  }
+
+  function newTournament(){
+    if(!confirm('Neues Turnier starten? Alle Zähler werden auf 0 gesetzt.')) return;
+    state.players.forEach(p=>p.count=0);
+    state.finished = false; state.createdAt = Date.now();
+    save(); render();
+  }
+
+  // --- Ranking ---
+  function computeRanking(){
+    const list = state.players.map(p=>({name:p.name, count:p.count})).sort((a,b)=>{
+      if(b.count !== a.count) return b.count - a.count;
+      return a.name.localeCompare(b.name, 'de');
+    });
+    let rank=0, seen=0, prev=null;
+    return list.map(item=>{
+      seen++;
+      if(prev===null || item.count!==prev){ rank = seen; prev = item.count; }
+      return { ...item, rank };
+    });
+  }
+
+  function medalFor(place){
+    if(place===1) return '🥇';
+    if(place===2) return '🥈';
+    if(place===3) return '🥉';
+    return '🏅';
+  }
+
+  function showRanking(){
+    const ranking = computeRanking();
+    const totalFish = state.players.reduce((a,b)=>a+b.count,0);
+    const dlg = $('#resultsDlg');
+    const list = $('#rankList');
+    const summary = $('#summary');
+    list.innerHTML = '';
+    summary.innerHTML = `<span style="color:var(--muted)">Teilnehmer: <strong>${state.players.length}</strong> • Fische gesamt: <strong>${totalFish}</strong></span>`;
+
+    ranking.forEach((row,i)=>{
+      const el = document.createElement('div');
+      el.className = 'rank' + (i>0 && ranking[i-1].count===row.count ? ' tie' : '');
+      const left = document.createElement('div'); left.className='left';
+      const place = document.createElement('div'); place.className='place'; place.textContent = row.rank;
+      const name = document.createElement('div'); name.style.fontWeight='800'; name.textContent = `${medalFor(row.rank)} ${row.name}`;
+      left.append(place, name);
+      const fish = document.createElement('div'); fish.className='fish'; fish.textContent = `${row.count} Fisch${row.count===1?'':'e'}`;
+      el.append(left, fish);
+      list.appendChild(el);
+    });
+
+    if(typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open','');
+  }
+
+  // --- Events ---
+  $('#addBtn').addEventListener('click', ()=>{
+    const val = $('#nameInput').value; addPlayer(val); $('#nameInput').value=''; $('#nameInput').focus();
+  });
+  $('#nameInput').addEventListener('keydown', (e)=>{
+    if(e.key==='Enter'){ $('#addBtn').click(); }
+  });
+  $('#quickAddBtn').addEventListener('click', ()=>{
+    ['Tom','Max','Ben'].forEach(n=> addPlayer(n));
+  });
+  $('#clearBtn').addEventListener('click', ()=>{
+    if(!confirm('Alles löschen? Namen & Zähler werden entfernt.')) return;
+    state = { players: [], finished:false, createdAt: Date.now() }; save(); render();
+  });
+  $('#finishBtn').addEventListener('click', finishTournament);
+  $('#showBtn').addEventListener('click', showRanking);
+  $('#newBtn').addEventListener('click', newTournament);
+  $('#closeDlg').addEventListener('click', ()=>{ $('#resultsDlg').close(); });
+
+  // --- Init ---
+  load();
+  render();
+
+  // --- PWA Service Worker Registration ---
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(registration => {
+          console.log('ServiceWorker erfolgreich registriert. Scope:', registration.scope);
+        })
+        .catch(error => {
+          console.error('ServiceWorker Registrierung fehlgeschlagen:', error);
+        });
+    });
+  }
+  </script>
+</body>
+</html>
